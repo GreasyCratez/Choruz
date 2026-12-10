@@ -1,0 +1,28 @@
+{
+  "name": "Choruz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.1",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Chrz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "CHORUZ",
+  "knobs": [
+    { "parameter": 4, "label": "Depth" },
+    { "parameter": 10, "label": "Rate" },
+    { "parameter": 2, "label": "Level" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 12, "label": "Feedback" },
+    { "parameter": 6, "label": "Dynamics" },
+    { "parameter": 18, "label": "Algo" }
+  ],
+  "file32": "VST/choruz-arm32.so",
+  "file64": "VST/choruz-arm64.so",
+  "description": "A chorus, ensemble and flanger that follows how you play: a dynamics tracker and a pitch tracker patch into level, rate, depth and feedback, in the style of an auto-modulation pedal. Every control sits on the pedal's own MIDI CC values.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}
