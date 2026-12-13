@@ -8,7 +8,8 @@
 // factory programs in src/choruz_map.h (all shared with the tests). This file turns the parameters (and the MPC tempo)
 // into engine Settings, runs the engine and formats the values.
 //
-// Threads. The audio path is built the MoodRing 0.1.3 way: process() never calls the host and writes no parameter;
+// Threads. The audio path is built the MoodRing 0.1.3 way: process() never calls the host (except to report the
+// knobs after a preset pick, gc_preset_report.h) and writes no parameter;
 // prepare()/reset() can arrive on the UI thread while process() runs (host contract), so they only raise a flag and the
 // engine is reset at the start of the next block, on the audio thread.
 // ONE deliberate exception, the same one Loopsy ships: a small "screen" worker (about 16 ticks a second, started 1.5 s
@@ -22,6 +23,7 @@
 // the pedal's CC values; docs/CC-MAP.md shows how to drive the real pedal from an MPC MIDI track.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "choruz_engine.h"
 #include "choruz_map.h"
 #include "choruz_params.h"
@@ -228,7 +230,7 @@ private:
         i.name = "Choruz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('C', 'h', 'r', 'z');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 2020;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -341,4 +343,4 @@ private:
     std::chrono::steady_clock::time_point budgetT0_ = std::chrono::steady_clock::now();
 };
 
-MPC_PLUGIN_ENTRY(Choruz)
+GC_PLUGIN_ENTRY(Choruz)

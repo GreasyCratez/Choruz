@@ -1,3 +1,14 @@
 [
-  { "version": "0.2.1", "device": "MPC Key 61", "firmware": "3.10.1.12", "date": "2026-12-10" }
+  {
+    "version": "0.2.1",
+    "device": "MPC Key 61",
+    "firmware": "3.10.1.12",
+    "date": "2026-12-10"
+  },
+  {
+    "version": "0.2.2",
+    "device": "MPC Key 61",
+    "firmware": "3.10.1.12",
+    "date": "2026-12-12"
+  }
 ]

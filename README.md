@@ -58,7 +58,7 @@ Measured: pitch tracker 0.2 cents worst on a sine from 82 Hz to 1 kHz, latency 2
 ## Not implemented
 
 MIDI (an effect gets none), a perfect match of the real pedal's rate and depth curves (read from the manual and measured on its photos, not
-a real unit), the pedal's footswitch hold gestures (they are the keys on the HIDDEN panel). Live Screen is OFF by default: the bars and CV LEDs stand still unless it is on. It starts a background thread that tells the host about changed status values (at most 200 notifications a second); that background-thread host notification is unverified on hardware and is the family's one known crash suspect, so turn it off if the MPC misbehaves. With it off the plugin makes no host call from any thread but the host's own; Set Input Level, Set Center Pitch and Track Tempo store their learned values without a notification and the sound follows at once, the screen redraws when the host next asks.
+a real unit), the pedal's footswitch hold gestures (they are the keys on the HIDDEN panel). Live Screen is OFF by default: the bars and CV LEDs stand still unless it is on. It starts a background thread that tells the host about changed status values (at most 200 notifications a second); that background-thread host notification is unverified on hardware and is the family's one known crash suspect, so turn it off if the MPC misbehaves. With it off the plugin makes no host call from any thread but the host's own (after a preset pick the audio thread reports the knobs once); Set Input Level, Set Center Pitch and Track Tempo store their learned values without a notification and the sound follows at once, the screen redraws when the host next asks.
 
 ## Status
 
@@ -91,6 +91,7 @@ are used for the skin art (licences in tools/fonts).
 
 ## Changes
 
+* **0.2.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.2.0** (2026-12-10): Renamed Choirz to Choruz (same uid `Chrz`, parameters unchanged, so projects carry over). The pedal face
   is wider (600 px) with bigger knobs, jacks and switches; the CV mini knobs stand beside their big knobs. Fixed: the Level Mode and
   Input Level switches could not be touched (the Fx Level / Rate knob areas lay over them). New PATCH page: the patch bay up close,
