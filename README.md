@@ -1,5 +1,7 @@
 # Choruz
 
+![Choruz](docs/screenshots/choruz.png)
+
 A chorus, ensemble and flanger that listens to you, for Akai MPC standalone, by GreasyCratez.
 A dynamics tracker and a pitch tracker (a cable "patch bay") steer the level, rate, depth and feedback of the modulation, so the chorus
 moves with how and what you play. An effect: it also runs on the MPC Sample as Knob FX. Original code, a recreation in spirit of a
