@@ -94,6 +94,7 @@ are used for the skin art (licences in tools/fonts).
 
 ## Changes
 
+* **0.2.3** (2027-01-01): new look only: the pedal and its panels now lie on a butcher-block desk with wood showing round them. Sound, parameters and Q-Links unchanged.
 * **0.2.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.2.0** (2026-12-10): Renamed Choirz to Choruz (same uid `Chrz`, parameters unchanged, so projects carry over). The pedal face
   is wider (600 px) with bigger knobs, jacks and switches; the CV mini knobs stand beside their big knobs. Fixed: the Level Mode and

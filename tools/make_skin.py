@@ -445,8 +445,10 @@ SOFT = (156, 161, 172)
 DYN_RED = (214, 64, 52)
 PIT_BLUE = (150, 196, 236)
 VALUE = (196, 214, 238)           # live values
-DESK_HI, DESK_LO = (30, 31, 36), (12, 12, 15)
 W, HT = 1280, 628
+CHASSIS = os.path.join(HERE, "chassis")     # desk.png: the butcher-block desk (tools/render_desk.py)
+MARGIN = 26                                  # wood showing round the deck and the PATCH page's body
+GAP = 22                                     # wood between the pedal and the deck
 SS = 4                            # hardware supersampling
 PS = 3                            # print supersampling
 
@@ -463,8 +465,12 @@ SLOT_W, SLOT_H = 76, 19                         # the value window under a big k
 VAL_W, VAL_H = SLOT_W, SLOT_H
 FS = 70                                         # footswitch
 STOMP_LBL = 17
-PX, PY = FX + FW + 14, 6                        # the hidden layer's panel, beside the face
-PW, PH = W - 8 - PX, 616
+# The flat face lies on the desk at 94.8 % (the layout above is drawn at full size, then reduced): FS_K, its corner OX, OY
+FS_K = 0.948
+OX, OY = 22, 22
+OW, OH = int(round(FW * FS_K)), int(round(FH * FS_K))
+PX, PY = OX + OW + GAP, MARGIN                  # the hidden layer's panel, beside the face
+PW, PH = W - MARGIN - PX, HT - 2 * MARGIN
 
 
 def sy(v):
@@ -899,7 +905,7 @@ def bg_face(alt):
     """The pedal's top view: black towers, the recessed charcoal channel, the two flake panels."""
     im = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
     body = body_box(FW, FH, 18, 3, BLACK, grain=3.0, bevel=6.0, relief=1.0)
-    place_box(im, body, FX, FY, shadow=(5, 9, 10, 190))
+    im.alpha_composite(body, (FX, FY))
     # the channel: recessed, lighter charcoal wrinkle, shadowed by the towers' inner edges
     cx0, cy0, cx1, cy1 = CH0, 20, CH1, 606
     cw, ch = cx1 - cx0, cy1 - cy0
@@ -1175,6 +1181,40 @@ def face_knobs():
     return wg
 
 
+def tx(x):
+    return OX + (x - FX) * FS_K
+
+
+def ty(y):
+    return OY + (y - FY) * FS_K
+
+
+def on_desk(wd):
+    """A face widget moved and reduced with the face. Small lamps keep their size, jack taps stay 48 px."""
+    d = dict(wd)
+    k = d["kind"]
+    if k in ("knob", "stomp"):
+        d["cx"], d["cy"], d["size"] = int(round(tx(d["cx"]))), int(round(ty(d["cy"]))), int(round(d["size"] * FS_K / 2)) * 2
+        if k == "knob":
+            d["vx"], d["vy"] = int(round(tx(d["vx"]))), int(round(ty(d["vy"])))
+            d["vw"] = int(round(d["vw"] * FS_K / 2)) * 2
+            d["strip"] = "knob_%d.png" % d["size"]
+        return d
+    cx, cy = tx(d["x"] + d["w"] / 2.0), ty(d["y"] + d["h"] / 2.0)
+    if k == "tap" or (k == "strip" and d["w"] <= 18):
+        w, h = (48, 48) if k == "tap" else (d["w"], d["h"])
+        d["x"], d["y"], d["w"], d["h"] = int(round(cx - w / 2.0)), int(round(cy - h / 2.0)), w, h
+        return d
+    x0, y0 = int(round(tx(d["x"]))), int(round(ty(d["y"])))
+    d["w"], d["h"] = int(round(tx(d["x"] + d["w"]))) - x0, int(round(ty(d["y"] + d["h"]))) - y0
+    d["x"], d["y"] = x0, y0
+    if d.get("lever"):                       # a switch zone keeps its full height for the finger
+        d["y"], d["h"] = int(round(cy - wd["h"] / 2.0)), wd["h"]
+    if d.get("lever"):
+        d["img"] = "lever_%dx%d" % (d["w"], d["h"])
+    return d
+
+
 def face_widgets():
     wg = []
     for sw in switch_defs():
@@ -1205,20 +1245,20 @@ def face_widgets():
     wg.append(dict(kind="strip", param="On", x=CX + 60 - 9, y=LED_Y - 9, w=18, h=18, strip="led_white.png", frames=2))
     wg.append(dict(kind="stomp", param="Auto", cx=LX, cy=STOMP_CY, size=FS, label="AUTO"))
     wg.append(dict(kind="stomp", param="On", cx=RX, cy=STOMP_CY, size=FS, label="ON"))
-    return wg
+    return [on_desk(w) for w in wg]
 
 
 # --- the hidden layer ---------------------------------------------------------------------------------------------
 HCOL = (PX + PW // 2 - 216, PX + PW // 2, PX + PW // 2 + 216)
 KEY_W, KEY_H = 184, 46
-HKN = ((("Release", HCOL[0], 134), ("Ramp", HCOL[0], 284)),
-       (("Center Note", HCOL[1], 134), ("Ext LFO Rate", HCOL[1], 284)),
-       (("Width", HCOL[2], 134), ("Level", HCOL[2], 272), ("Sync Div", HCOL[2], 410)))
-HKEYS = (("Set Input Lvl", HCOL[0], 404, "SET INPUT LEVEL", "PLAY LOUD, THEN LATCH"),
+HKN = ((("Release", HCOL[0], 142), ("Ramp", HCOL[0], 286)),
+       (("Center Note", HCOL[1], 142), ("Ext LFO Rate", HCOL[1], 286)),
+       (("Width", HCOL[2], 142), ("Level", HCOL[2], 274), ("Sync Div", HCOL[2], 406)))
+HKEYS = (("Set Input Lvl", HCOL[0], 406, "SET INPUT LEVEL", "PLAY LOUD, THEN LATCH"),
          ("Set Center", HCOL[0], 462, "SET CENTER PITCH", "PLAY ONE NOTE, THEN LATCH"),
-         ("Track Tempo", HCOL[1], 404, "TRACK TEMPO", "PLAY IN TIME, THEN LATCH"),
+         ("Track Tempo", HCOL[1], 406, "TRACK TEMPO", "PLAY IN TIME, THEN LATCH"),
          ("Sync MPC", HCOL[1], 462, "SYNC MPC", "RATE FOLLOWS THE MPC"),
-         ("Live Screen", HCOL[2], 532, "LIVE SCREEN (TEST)", "EXPERIMENTAL · BARS MOVE"))
+         ("Live Screen", HCOL[2], 508, "LIVE SCREEN (TEST)", "EXPERIMENTAL · BARS MOVE"))
 CHIP_W, CHIP_H = 56, 30
 
 
@@ -1246,17 +1286,17 @@ HIDDEN_COLS = [["Release", "Ramp", "Set Input Lvl", "Set Center"], ["Center Note
 
 def hidden_print(p):
     pc = PX + PW // 2
-    mtxt(p, (pc, PY + 30), "THE HIDDEN LAYER", 20, (176, 184, 200), track=2.0, weight=700)
-    p.text((pc, PY + 52), "WHAT THE PEDAL DOES WITH A HOLD, AND WHAT THIS PLUGIN ADDS", 14, (110, 118, 134), track=0.5, path=FONT_SEMI)
+    mtxt(p, (pc, PY + 19), "THE HIDDEN LAYER", 20, (176, 184, 200), track=2.0, weight=700)
+    p.text((pc, PY + 37), "WHAT THE PEDAL DOES WITH A HOLD, AND WHAT THIS PLUGIN ADDS", 14, (110, 118, 134), track=0.5, path=FONT_SEMI)
     for col in HKN:
         for nm, cx, cy in col:
-            mtxt(p, (cx, cy - 48), nm.upper().replace("EXT LFO RATE", "EXT LFO"), 15, (200, 206, 218), track=0.5)
+            mtxt(p, (cx, cy - 46), nm.upper().replace("EXT LFO RATE", "EXT LFO"), 15, (200, 206, 218), track=0.5)
     notes = {"Release": "AUTO + DYN", "Ramp": "ON + PITCH", "Center Note": "SET BY THE KEY BELOW", "Ext LFO Rate": "EXT MODE ONLY",
              "Width": "RIGHT CHANNEL OFFSET", "Level": "THE PLUGIN'S MASTER", "Sync Div": "CYCLES PER BEAT"}
     for col in HKN:
         for nm, cx, cy in col:
-            p.text((cx, cy + 68), notes[nm], 12, (108, 116, 132), track=0.4, path=FONT_SEMI)
-    p.text((pc, PY + PH - 24), "HOLD GESTURES ARE KEYS HERE: LATCH ONE, PLAY, THE VALUE IS KEPT  ·  PATCHING: THE PATCH KEY", 12.5,
+            p.text((cx, cy + 62), notes[nm], 12, (108, 116, 132), track=0.4, path=FONT_SEMI)
+    p.text((pc, PY + PH - 22), "HOLD GESTURES ARE KEYS HERE: LATCH ONE, PLAY, THE VALUE IS KEPT  ·  PATCHING: THE PATCH KEY", 12.5,
            (96, 104, 120), track=0.4, path=FONT_SEMI)
 
 
@@ -1265,8 +1305,8 @@ def hidden_print(p):
 # CV input on the pedal (LEVEL, RATE, DEPTH, FEEDBACK). Each strip: the knob the CV moves, its CV amount, and three
 # jacks you tap: DYN or PITCH plugs a cable into the IN jack, the IN jack pulls it out.
 # ------------------------------------------------------------------------------------------------------------------
-QX, QY, QW, QH = 8, 6, 1264, 616                 # the patch bay's body
-MODW = 262                                        # a tracker module's width
+QX, QY, QW, QH = MARGIN, MARGIN, W - 2 * MARGIN, HT - 2 * MARGIN                 # the patch bay's body
+MODW = 250                                        # a tracker module's width
 CHX0, CHX1 = QX + MODW + 10, QX + QW - MODW - 10  # the recessed patch field (screen x)
 STRIP_W = (CHX1 - CHX0) // 4
 SX = [CHX0 + STRIP_W // 2 + i * STRIP_W for i in range(4)]
@@ -1274,20 +1314,20 @@ DEST = (("LEVEL", "Fx Level", "Level Auto", "Patch Level", "CV In Level"),
         ("RATE", "Rate", "Rate Auto", "Patch Rate", "CV In Rate"),
         ("DEPTH", "Depth", "Depth Auto", "Patch Depth", "CV In Depth"),
         ("FEEDBACK", "Feedback", "Fb Auto", "Patch Fback", "CV In Fback"))
-PROW = {"name": 76, "k": 134, "slot": 190, "amt_lab": 214, "amt": 254, "amt_slot": 302, "in": 374, "src": 490, "src_lab": 532}
+PROW = {"name": 75, "k": 130, "slot": 182, "amt_lab": 205, "amt": 244, "amt_slot": 290, "in": 364, "src": 476, "src_lab": 518}
 PJ_IN, PJ_SRC = 58, 54                            # jack sizes
 SRC_DX = 46                                       # a source jack stands this far left (DYN) / right (PITCH) of the strip's centre
 HIT_IN = (78, 70)
 HIT_SRC = (76, 88)
-PCAB_Y0, PCAB_H, PCAB_W = 330, 210, 164          # each strip's cable picture: y, height, width (inside its Q-Link frame)
+PCAB_Y0, PCAB_H, PCAB_W = 320, 210, 164          # each strip's cable picture: y, height, width (inside its Q-Link frame)
 MX_DYN, MX_PIT = QX + MODW // 2, QX + QW - MODW // 2
 MODK_DX = 22                                      # a module's knobs stand this far in from its centre; its bar on the outside
 MODBAR_DX = 86
-MOD_ROW = {"title": 38, "sub": 62, "k1": 140, "lab1": 188, "slot1": 208, "k2": 278, "lab2": 320, "slot2": 342, "modes": 424,
-           "out": 504, "outlab": 542, "note": 576}
+MOD_ROW = {"title": 56, "sub": 79, "k1": 144, "lab1": 190, "slot1": 208, "k2": 272, "lab2": 312, "slot2": 332, "modes": 406,
+           "out": 488, "outlab": 524, "note": 556}
 MOD_OUT_DX, MOD_LED_DX = 46, 34                   # a module's OUT jacks either side of its centre; each LED outside its jack
 MODE_W, MODE_H = 76, 54
-CVM = {"y": 580, "w": 66, "h": 30}                # the CV mode (SUM / EXT / ALT) pills at the foot of the patch field
+CVM = {"y": 566, "w": 66, "h": 30}                # the CV mode (SUM / EXT / ALT) pills at the foot of the patch field
 
 
 def src_x(i, k):
@@ -1345,9 +1385,20 @@ PATCH_COLS = [[d[1], d[2], d[3]] for d in DEST]
 # Page drawing
 # ------------------------------------------------------------------------------------------------------------------
 def desk():
-    xx, yy = grid(W, HT)
-    v = np.clip(np.hypot((xx - W * 0.45) / W, (yy - HT * 0.4) / HT) * 1.25, 0, 1)[..., None]
-    return to_img(np.array(DESK_HI, np.float32) * (1 - v) + np.array(DESK_LO, np.float32) * v).convert("RGBA")
+    """The butcher-block top every page lies on (tools/render_desk.py)."""
+    return Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+
+
+def lie_on_desk(im, obj, x, y):
+    """Lay an object on the desk: a tight contact shadow and a wide soft one, thrown right and down (key light top left)."""
+    a = obj.getchannel("A")
+    for dx, dy, blur, alpha in ((7, 10, 13, 115), (2, 3, 2.5, 150)):
+        mask = Image.new("L", im.size, 0)
+        mask.paste(a.point(lambda v: v * alpha // 255), (x + dx, y + dy))
+        sh = Image.new("RGBA", im.size, (18, 10, 4, 0))
+        sh.putalpha(mask.filter(ImageFilter.GaussianBlur(blur)))
+        im.alpha_composite(sh)
+    im.alpha_composite(obj, (x, y))
 
 
 def bake_knobs(im, widgets):
@@ -1373,18 +1424,28 @@ def hidden_hardware(im):
     pass
 
 
-def draw_page():
-    im = desk()
-    place_box(im, body_box(PW, PH, 14, 23, FAR_BASE, grain=2.6, bevel=5.0), PX, PY, shadow=(4, 7, 7, 170))
-    im.alpha_composite(bg_face(False))
+def flat_face():
+    """The drawn pedal on its own (full size, transparent round it): body, panels, print, hardware, knobs."""
+    face = bg_face(False)
     p = Print(W, HT)
     tower_print(p, LX, "L")
     tower_print(p, RX, "R")
     channel_print(p)
+    face.alpha_composite(p.flat())
+    channel_hardware(face)
+    full = face_knobs()
+    bake_knobs(face, full)
+    return face.crop((FX, FY, FX + FW, FY + FH)).resize((OW, OH), Image.LANCZOS)
+
+
+def draw_page():
+    im = desk()
+    lie_on_desk(im, flat_face(), OX, OY)
+    lie_on_desk(im, body_box(PW, PH, 14, 23, FAR_BASE, grain=2.6, bevel=5.0), PX, PY)
+    p = Print(W, HT)
     hidden_print(p)
     im.alpha_composite(p.flat())
-    channel_hardware(im)
-    bake_knobs(im, pedal_widgets())
+    bake_knobs(im, hidden_widgets())
     return im
 
 
@@ -1415,7 +1476,7 @@ def flake_at(im, pts, seed):
 
 def patch_print(p):
     cc = (CHX0 + CHX1) // 2
-    p.text((cc, 34), "TAP  DYN  OR  PITCH  TO  PATCH  IT  IN   ·   TAP  THE  IN  JACK  TO  PULL  THE  CABLE", 13, (150, 156, 170),
+    p.text((cc, 48), "TAP  DYN  OR  PITCH  TO  PATCH  IT  IN   ·   TAP  THE  IN  JACK  TO  PULL  THE  CABLE", 13, (150, 156, 170),
            track=0.6, path=FONT_SEMI)
     for i, (name, base, amt, patch, cvst) in enumerate(DEST):
         x = SX[i]
@@ -1435,7 +1496,7 @@ def patch_print(p):
                 (x + SRC_DX, PROW["src"] - PJ_SRC / 2 - 10)], width=1.0, fill=(84, 88, 98))
         if i:
             xl = SX[i] - STRIP_W // 2
-            p.line([(xl, 336), (xl, 548)], width=1.0, fill=(58, 60, 68))
+            p.line([(xl, 322), (xl, 532)], width=1.0, fill=(58, 60, 68))
     # the CV mode pills
     pc = cc - 40
     mtxt(p, (pc - 158, CVM["y"]), "CV MODE", 13, WHITE, track=1.0, weight=700)
@@ -1455,21 +1516,21 @@ def patch_print(p):
         for j, t in ((-1, "1"), (1, "2")):
             p.text((mx + j * MOD_OUT_DX, MOD_ROW["outlab"]), t, 15, WHITE, track=0, path=FONT_SEMI)
         p.text((mx, MOD_ROW["note"]), note, 12.5, ncol, track=1.2, path=FONT_SEMI)
-    p.text((MX_DYN, 604), "GREASYCRATEZ", 13, (150, 156, 170), track=2.6, path=FONT_SEMI)
-    mtxt(p, (MX_PIT, 604), "CHORUZ", 14, (150, 156, 170), track=2.4, weight=800)
+    p.text((MX_DYN, 580), "GREASYCRATEZ", 13, (150, 156, 170), track=2.6, path=FONT_SEMI)
+    mtxt(p, (MX_PIT, 580), "CHORUZ", 14, (150, 156, 170), track=2.4, weight=800)
 
 
 def draw_patch_page():
     im = desk()
-    place_box(im, body_box(QW, QH, 18, 5, BLACK, grain=3.0, bevel=6.0, relief=1.0), QX, QY, shadow=(5, 9, 10, 190))
+    lie_on_desk(im, body_box(QW, QH, 18, 5, BLACK, grain=3.0, bevel=6.0, relief=1.0), QX, QY)
     recess(im, CHX0, QY + 14, CHX1, QY + QH - 12)
     # module panels: the towers' blue, cut on a diagonal (higher on the outside)
-    ml = [(QX + 12, 20), (QX + MODW - 10, 20), (QX + MODW - 10, 384), (QX + 12, 352)]
+    ml = [(QX + 12, QY + 12), (QX + MODW - 10, QY + 12), (QX + MODW - 10, 370), (QX + 12, 340)]
     flake_at(im, ml, 51)
     flake_at(im, [(W - x, y) for x, y in ml][::-1], 52)
     for i in range(4):
         x = SX[i]
-        flake_at(im, [(x - STRIP_W // 2 + 8, 52), (x + STRIP_W // 2 - 8, 52), (x + STRIP_W // 2 - 8, 322), (x - STRIP_W // 2 + 8, 322)], 61 + i)
+        flake_at(im, [(x - STRIP_W // 2 + 8, 60), (x + STRIP_W // 2 - 8, 60), (x + STRIP_W // 2 - 8, 310), (x - STRIP_W // 2 + 8, 310)], 61 + i)
     p = Print(W, HT)
     patch_print(p)
     im.alpha_composite(p.flat())
@@ -1779,6 +1840,7 @@ def knob_cell_def(wd):
 def build_tui(cell_defs):
     defs = list(cell_defs.items())
     bgc = "ff0c0c10"
+    desk_c = "ff5e4330"                     # the desk's brown, so a late page image never flashes dark
     defs.append(("knob overlay", overlay_component("KnobOverlay", knob_overlay_data(False), bgc)))
 
     def children_for(widgets):
@@ -1814,7 +1876,7 @@ def build_tui(cell_defs):
     for k, (name, fk, widgets, cols, bgname) in enumerate(PAGES):
         check_touch(name, widgets())
         tabs.append(obj(("version", 1), ("tabName", name), ("fnKeyIndex", fk), ("fnKeySubIndex", 0),
-                        ("componentDefinition", component_definition([], children_for(widgets()), "ff0c0c10", bg_image=bgname)),
+                        ("componentDefinition", component_definition([], children_for(widgets()), desk_c, bg_image=bgname)),
                         ("qlinkBoundsData", tab_rects(cols, widgets()))))
     bdefs, bchildren, brects = bent_board.tui_page(bent_spec.SPEC, H)
     defs.extend(bdefs.items())
@@ -1941,6 +2003,11 @@ def check_touch(tab, widgets):
         sys.exit("make_skin: touch areas overlap on %s: %s" % (tab, "; ".join(bad)))
 
 
+def resize_strip(strip, frames, size):
+    """Every frame of a film strip reduced to size (w, h)."""
+    return strip_of([frame(strip, k, frames).resize(size, Image.LANCZOS) for k in range(frames)])
+
+
 def check_params(params_json):
     with open(params_json, encoding="utf-8") as f:
         params = json.load(f)["params"]
@@ -1991,26 +2058,28 @@ def main():
         assets[name] = im
         im.save(os.path.join(a.out, name), optimize=True)
 
-    for size in (BIG, MID, MINI):
+    for size in sorted({w["size"] for w in pedal_widgets() + patch_widgets() if w["kind"] == "knob"}):
         save("knob_%d.png" % size, pointer_strip(size))
     for lab in ("AUTO", "ON"):
         nm = "stomp_" + lab.lower()
-        save(nm + "_off.png", stomp_labelled(lab, False))
-        save(nm + "_on.png", stomp_labelled(lab, True))
-    for sw in switch_defs():
-        key = "lever_%dx%d" % (sw["zw"], sw["zh"])
-        if key + "_on.png" not in assets:
-            save(key + "_on.png", lever(sw["zw"], sw["zh"], True))
-            save(key + "_off.png", lever(sw["zw"], sw["zh"], False))
+        box = widget_box([w for w in face_widgets() if w["kind"] == "stomp"][0])[2:]
+        save(nm + "_off.png", stomp_labelled(lab, False).resize(box, Image.LANCZOS))
+        save(nm + "_on.png", stomp_labelled(lab, True).resize(box, Image.LANCZOS))
+    face = face_widgets()
+    for wd in face:
+        if wd.get("lever") and wd["img"] + "_on.png" not in assets:
+            save(wd["img"] + "_on.png", lever(wd["w"], wd["h"], True))
+            save(wd["img"] + "_off.png", lever(wd["w"], wd["h"], False))
+    sizes = {w["strip"]: (w["w"], w["h"]) for w in face if w["kind"] == "strip"}
     for suf, (im, fr) in bar_set((BAR_W, BAR_H)).items():
         if suf != "back":
-            save("bar_%s.png" % suf, im)
+            save("bar_%s.png" % suf, resize_strip(im, fr, sizes["bar_%s.png" % suf]))
     save("led_cv.png", cv_led_strip())
     save("led_dyn.png", out_led_dyn_strip())
     save("led_pit.png", out_led_pit_strip())
     save("led_white.png", strip_of([white_led(18, False), white_led(18, True)]))
     for n, im in build_cable_strips().items():
-        save(n, im)
+        save(n, resize_strip(im, 3, sizes[n]))
     for wd in hidden_widgets():
         if wd["kind"] == "pill":
             save(wd["img"] + "_on.png", hkey(wd["w"], wd["h"], wd["text"], True, wd["note"]))
